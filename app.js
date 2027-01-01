@@ -1,17 +1,10 @@
 
-// Everything shows to everyone, but opening it needs a login.
-let sjpLoggedIn = false;
+// Login gate removed 2027-01-01 at Yaseen's request: every viewer can
+// open all notes, tests, videos and department material without login.
+// (Admin login still protects sjp-admin-x7k9.html via auth.html.)
+let sjpLoggedIn = true;
 let sjpLoginReady = null;
-function initSjpLogin() {
-  if (!window.supabaseClient) return;
-  sjpLoginReady = window.supabaseClient.auth.getSession().then(function (r) {
-    sjpLoggedIn = !!(r.data && r.data.session);
-    return sjpLoggedIn;
-  }).catch(function () { return false; });
-  window.supabaseClient.auth.onAuthStateChange(function (event, session) {
-    sjpLoggedIn = !!session;
-  });
-}
+function initSjpLogin() { sjpLoggedIn = true; }
 
 document.addEventListener("DOMContentLoaded", () => {
   injectAnimations();
@@ -32,13 +25,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (event.target.closest("a")) mainNav.classList.remove("open");
     });
   }
-
-  // Department pages open only after login (the list stays visible).
-  document.addEventListener("click", function (event) {
-    var a = event.target && event.target.closest ? event.target.closest('a[href*="category.html"]') : null;
-    if (!a) return;
-    if (!sjpLoggedIn) { event.preventDefault(); window.location.href = "auth.html"; }
-  });
 
   if (!window.supabaseClient) {
     console.error("Supabase client is unavailable. Check config.js.");
@@ -78,8 +64,8 @@ a.cp-link{display:inline-block;background:#0B2341;color:#fff!important;padding:9
   document.head.appendChild(style);
 }
 
-// Bottom navigation bar inside the floating .dock, TayyarHo style: Home, MCQs, Papers, Depts,
-// Profile. Links to the account page (login when logged out).
+// Bottom navigation bar inside the floating .dock, TayyarHo style: Home, Search, MCQs,
+// Papers, Depts. No Profile/login entry — viewers need no account.
 function injectBottomNav() {
   if (document.getElementById("sjp-bottomnav")) return;
   var style = document.createElement("style");
@@ -97,8 +83,7 @@ function injectBottomNav() {
     { icon: "🔍", label: "Search", href: "index.html#siteSearch", active: false },
     { icon: "📝", label: "MCQs", href: "mock-tests.html", active: path.endsWith("mock-tests.html") },
     { icon: "📄", label: "Papers", href: "papers.html", active: path.endsWith("papers.html") },
-    { icon: "🏛️", label: "Depts", href: "departments.html", active: path.endsWith("departments.html") || /prison-constable|eligibility|physical-test|written-test|interview/.test(path) },
-    { icon: "👤", label: "Profile", href: "profile.html", active: path.endsWith("profile.html") || path.endsWith("auth.html") }
+    { icon: "🏛️", label: "Depts", href: "departments.html", active: path.endsWith("departments.html") || /prison-constable|eligibility|physical-test|written-test|interview/.test(path) }
   ];
   var nav = document.createElement("nav");
   nav.id = "sjp-bottomnav";
@@ -321,20 +306,13 @@ async function loadStudyMaterials() {
 
     if (item.body) {
       const full = String(item.body);
-      const shown = sjpLoggedIn || full.length <= 200 ? full : full.slice(0, 200) + "…";
-      const body = makeElement("p", "material-body", shown);
+      const body = makeElement("p", "material-body", full);
       body.style.whiteSpace = "pre-wrap";
       card.appendChild(body);
-      if (!sjpLoggedIn && full.length > 200) {
-        card.appendChild(makeLink("auth.html", "🔒 Login to Read Full Note", "btn btn-gold"));
-      }
     }
 
     if (item.file_url && isSafeUrl(item.file_url)) {
       const pdfLink = makeLink(item.file_url, "Open / Download PDF", "btn btn-gold");
-      if (!sjpLoggedIn) {
-        pdfLink.addEventListener("click", function (e) { e.preventDefault(); window.location.href = "auth.html"; });
-      }
       card.appendChild(pdfLink);
     }
 
@@ -526,9 +504,6 @@ async function loadBlogs() {
 
     const details = makeElement("details", "blog-details");
     const summary = makeElement("summary", "", "Read Article");
-    summary.addEventListener("click", function (e) {
-      if (!sjpLoggedIn) { e.preventDefault(); window.location.href = "auth.html"; }
-    });
     details.appendChild(summary);
     const content = makeElement("p", "content-text", blog.content || "");
     content.style.whiteSpace = "pre-wrap";
@@ -544,7 +519,6 @@ async function loadBlogs() {
         };
         refreshBm();
         bm.addEventListener("click", function () {
-          if (!sjpLoggedIn) { window.location.href = "auth.html"; return; }
           SJPAuth.toggleBookmark({ id: blog.id, title: blog.title || "Blog", slug: blog.slug });
           refreshBm();
         });
@@ -592,12 +566,9 @@ async function loadPages() {
     article.appendChild(makeElement("h3", "", page.title || "Page"));
 
     const fullPage = String(page.content || "");
-    const content = makeElement("p", "content-text", sjpLoggedIn || fullPage.length <= 200 ? fullPage : fullPage.slice(0, 200) + "…");
+    const content = makeElement("p", "content-text", fullPage);
     content.style.whiteSpace = "pre-wrap";
     article.appendChild(content);
-    if (!sjpLoggedIn && fullPage.length > 200) {
-      article.appendChild(makeLink("auth.html", "🔒 Login to Read More", "btn btn-gold"));
-    }
 
     list.appendChild(article);
   });

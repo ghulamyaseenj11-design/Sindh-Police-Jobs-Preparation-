@@ -1,12 +1,5 @@
-// Department pages open only after login. The department list stays
-// visible everywhere else; opening a department sends you to log in.
-(function () {
-  var client = window.supabaseClient || null;
-  if (!client) return;
-  client.auth.getSession().then(function (r) {
-    if (!(r.data && r.data.session)) window.location.href = 'auth.html';
-  }).catch(function () { window.location.href = 'auth.html'; });
-})();
+// Login gate removed 2027-01-01: department pages open for every
+// viewer without login. Admin login still protects the admin panel.
 
 // Load the shared account UI on every page that uses this script,
 // including the thin department shell pages.
@@ -39,8 +32,8 @@ a.cp-link{display:inline-block;background:#0B2341;color:#fff!important;padding:9
     document.head.appendChild(style);
   })();
 
-  // Bottom navigation bar inside the floating .dock, TayyarHo style: Home, MCQs, Papers, Depts,
-  // Profile. Links to the account page (login when logged out).
+  // Bottom navigation bar inside the floating .dock, TayyarHo style: Home, Search, MCQs,
+  // Papers, Depts. No Profile/login entry — viewers need no account.
   function injectBottomNav() {
     if (document.getElementById('sjp-bottomnav')) return;
     var style = document.createElement('style');
@@ -58,8 +51,7 @@ a.cp-link{display:inline-block;background:#0B2341;color:#fff!important;padding:9
       { icon: '🔍', label: 'Search', href: 'index.html#siteSearch', active: false },
       { icon: '📝', label: 'MCQs', href: 'mock-tests.html', active: path.endsWith('mock-tests.html') },
       { icon: '📄', label: 'Papers', href: 'papers.html', active: path.endsWith('papers.html') },
-      { icon: '🏛️', label: 'Depts', href: 'departments.html', active: path.endsWith('departments.html') || path.endsWith('category.html') || /prison-constable|eligibility|physical-test|written-test|interview/.test(path) },
-      { icon: '👤', label: 'Profile', href: 'profile.html', active: path.endsWith('profile.html') || path.endsWith('auth.html') }
+      { icon: '🏛️', label: 'Depts', href: 'departments.html', active: path.endsWith('departments.html') || path.endsWith('category.html') || /prison-constable|eligibility|physical-test|written-test|interview/.test(path) }
     ];
     var nav = document.createElement('nav');
     nav.id = 'sjp-bottomnav';
